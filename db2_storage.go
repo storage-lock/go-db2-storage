@@ -29,7 +29,8 @@ func NewDB2Storage(ctx context.Context, options *DB2StorageOptions) (*DB2Storage
 	baseStorageOption := sql_based_storage.NewSqlBasedStorageOptions().
 		SetConnectionManager(options.ConnectionManager).
 		SetSqlProvider(NewDB2SqlProvider()).
-		SetTableFullName(options.TableName)
+		SetTableFullName(options.TableName).
+		SetTimeProvider(options.TimeProvider)
 	baseStorage, _ := sql_based_storage.NewSqlBasedStorage(baseStorageOption)
 
 	s := &DB2Storage{
@@ -83,6 +84,10 @@ func (x *DB2Storage) CreateWithVersion(ctx context.Context, lockId string, versi
 type DB2StorageOptions struct {
 	ConnectionManager storage.ConnectionManager[*sql.DB]
 	TableName         string
+
+	// TimeProvider 可选的外部时间源（NTP 等）。设置后 GetTime 不再查询数据库；
+	// 不设置则用数据库服务端时间（本方言的 NowTimestampSql）。
+	TimeProvider storage.TimeProvider
 }
 
 func NewDB2StorageOptions() *DB2StorageOptions {
@@ -98,6 +103,12 @@ func (x *DB2StorageOptions) SetConnectionManager(cm storage.ConnectionManager[*s
 
 func (x *DB2StorageOptions) SetTableName(name string) *DB2StorageOptions {
 	x.TableName = name
+	return x
+}
+
+// SetTimeProvider 注入外部时间源，见字段 TimeProvider 的说明。传 nil 表示用服务端时间。
+func (x *DB2StorageOptions) SetTimeProvider(timeProvider storage.TimeProvider) *DB2StorageOptions {
+	x.TimeProvider = timeProvider
 	return x
 }
 
